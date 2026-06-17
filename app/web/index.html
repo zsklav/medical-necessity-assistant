@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Necessity Assistant</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #21263a;
+    --border: #2d3348;
+    --text: #e8eaf0;
+    --muted: #8b91a8;
+    --l1: #38bdf8;
+    --l2: #f59e0b;
+    --l3: #ef4444;
+    --green: #10b981;
+    --purple: #a78bfa;
+    --accent: #6366f1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+  .header {
+    background: linear-gradient(135deg, #1e2338 0%, #252d4a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; color: #fff; }
+  .header p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .badge { background: var(--accent); color: #fff; border-radius: 6px; padding: 4px 12px; font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+
+  .tabs { display: flex; gap: 2px; padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .tab { padding: 14px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; transition: all .2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .page { display: none; padding: 24px 32px; max-width: 1100px; }
+  .page.active { display: block; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 16px; }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+  textarea, input, select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 13px; font-family: inherit; padding: 10px 12px; resize: vertical;
+  }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 400; }
+
+  .btn {
+    margin-top: 18px; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 11px 22px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .2s;
+  }
+  .btn:hover { opacity: .9; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .pill { display: inline-block; border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+  .pill-green { background: rgba(16,185,129,.15); color: #34d399; }
+  .pill-yellow { background: rgba(245,158,11,.15); color: #fbbf24; }
+  .pill-red { background: rgba(239,68,68,.15); color: #f87171; }
+  .pill-accent { background: rgba(99,102,241,.18); color: #a5b4fc; }
+  .pill-muted { background: var(--surface2); color: var(--muted); }
+
+  .answer { font-size: 15px; line-height: 1.65; color: #fff; margin-bottom: 16px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--surface2); border-radius: 10px; padding: 14px 16px; }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+  .kpi-value { font-size: 20px; font-weight: 700; color: #fff; }
+
+  .gaps { list-style: none; }
+  .gaps li { background: var(--surface2); border-left: 3px solid var(--l2); border-radius: 6px; padding: 9px 13px; margin-bottom: 8px; font-size: 13px; line-height: 1.5; }
+
+  .cite { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px; margin-bottom: 10px; }
+  .cite-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .cite-title { font-size: 12px; font-weight: 700; color: var(--l1); }
+  .cite-loc { font-size: 11px; color: var(--muted); }
+  .cite-quote { font-size: 12px; color: var(--text); line-height: 1.55; border-left: 2px solid var(--border); padding-left: 10px; font-style: italic; }
+
+  .section-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; margin: 18px 0 10px; font-weight: 600; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .spinner { color: var(--muted); font-size: 13px; }
+  .error { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: #f87171; border-radius: 8px; padding: 12px 14px; font-size: 13px; }
+
+  @media (max-width: 720px) { .row, .kpi-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🩺 Medical Necessity Assistant</h1>
+    <p>Does the documentation support the billed CPT code? &nbsp;·&nbsp; grounded in CMS 1997 / AMA 2021 / JAWDA / HAAD guidelines</p>
+  </div>
+  <span class="badge">LIVE · GEMINI</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('analyze')">🔍 Analyze Encounter</div>
+  <div class="tab" onclick="showTab('ask')">💬 Ask a Question</div>
+</div>
+
+<!-- ── ANALYZE ── -->
+<div class="page active" id="page-analyze">
+  <div class="card">
+    <div class="card-title">Patient Encounter</div>
+    <div class="row">
+      <div>
+        <label>Visit type</label>
+        <input id="visit_type" value="office visit, established patient">
+      </div>
+      <div>
+        <label>Billed CPT code</label>
+        <input id="billed_code" value="99214">
+      </div>
+    </div>
+    <label>Chief complaint</label>
+    <input id="chief_complaint" value="hypertension follow-up">
+    <div class="row">
+      <div>
+        <label>Diagnoses <span class="hint">(comma separated)</span></label>
+        <input id="diagnoses" value="I10 essential hypertension">
+      </div>
+      <div>
+        <label>Procedures <span class="hint">(comma separated)</span></label>
+        <input id="procedures" value="">
+      </div>
+    </div>
+    <label>HPI — history of present illness</label>
+    <textarea id="hpi" rows="2">Stable, no new symptoms, BP controlled on current medication.</textarea>
+    <label>Exam</label>
+    <textarea id="exam" rows="2">BP 128/80, otherwise unremarkable.</textarea>
+    <label>Assessment</label>
+    <textarea id="assessment" rows="2">Hypertension, stable. Continue current medication.</textarea>
+    <button class="btn" id="analyzeBtn" onclick="doAnalyze()">Analyze →</button>
+  </div>
+  <div id="analyzeResult"></div>
+</div>
+
+<!-- ── ASK ── -->
+<div class="page" id="page-ask">
+  <div class="card">
+    <div class="card-title">Clinical Question</div>
+    <label>Ask about the guidelines</label>
+    <textarea id="question" rows="3">What defines a stable, chronic illness for office/outpatient E/M coding, and which guideline governs codes like 99214?</textarea>
+    <button class="btn" id="askBtn" onclick="doAsk()">Ask →</button>
+  </div>
+  <div id="askResult"></div>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('page-' + name).classList.add('active');
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function riskPill(risk) {
+  const cls = { low: 'pill-green', medium: 'pill-yellow', high: 'pill-red' }[risk] || 'pill-muted';
+  return `<span class="pill ${cls}">${esc(risk).toUpperCase()}</span>`;
+}
+
+function govPill(g) {
+  if (!g) return '';
+  return `<span class="pill pill-accent">${esc(g)} governs</span>`;
+}
+
+function renderCitations(cits) {
+  if (!cits || !cits.length) return '<div class="note">No citations.</div>';
+  return cits.map(c => {
+    const loc = [];
+    if (c.page != null) loc.push('page ' + esc(c.page));
+    if (c.section) loc.push('section: ' + esc(c.section));
+    return `<div class="cite">
+      <div class="cite-head">
+        <span class="cite-title">${esc(c.source_title)}</span>
+        <span class="cite-loc">${loc.join(' · ')}</span>
+      </div>
+      <div class="cite-quote">${esc(c.supporting_quote)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function callApi(path, body, btn, target) {
+  const el = document.getElementById(target);
+  const button = document.getElementById(btn);
+  button.disabled = true;
+  el.innerHTML = '<div class="card"><span class="spinner">⏳ Contacting the assistant…</span></div>';
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      el.innerHTML = `<div class="card"><div class="error">${esc(data.detail || ('Error ' + res.status))}</div></div>`;
+      return null;
+    }
+    return data;
+  } catch (e) {
+    el.innerHTML = `<div class="card"><div class="error">Request failed: ${esc(e.message)}. Is the server running?</div></div>`;
+    return null;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function doAsk() {
+  const question = document.getElementById('question').value.trim();
+  if (!question) return;
+  const data = await callApi('/ask', { question }, 'askBtn', 'askResult');
+  if (!data) return;
+  const insufficient = data.insufficient_context
+    ? '<div class="note">⚠ The model flagged <strong>insufficient context</strong> — the retrieved guidelines did not fully contain the answer, so it declined to guess (Rule 6).</div>'
+    : '';
+  document.getElementById('askResult').innerHTML = `<div class="card">
+    <div class="card-title">Answer ${govPill(data.governing_guideline)}</div>
+    <div class="answer">${esc(data.answer)}</div>
+    ${insufficient}
+    <div class="section-label">Citations</div>
+    ${renderCitations(data.citations)}
+  </div>`;
+}
+
+async function doAnalyze() {
+  const splitList = id => document.getElementById(id).value.split(',').map(s => s.trim()).filter(Boolean);
+  const body = {
+    visit_type: document.getElementById('visit_type').value,
+    chief_complaint: document.getElementById('chief_complaint').value,
+    diagnoses: splitList('diagnoses'),
+    procedures: splitList('procedures'),
+    documentation: {
+      HPI: document.getElementById('hpi').value,
+      exam: document.getElementById('exam').value,
+      assessment: document.getElementById('assessment').value,
+    },
+    billed_code: document.getElementById('billed_code').value,
+  };
+  const data = await callApi('/analyze', body, 'analyzeBtn', 'analyzeResult');
+  if (!data) return;
+  const supports = data.supports_code
+    ? '<span class="pill pill-green">YES</span>'
+    : '<span class="pill pill-red">NO</span>';
+  const gaps = (data.documentation_gaps && data.documentation_gaps.length)
+    ? `<div class="section-label">Documentation gaps</div><ul class="gaps">${data.documentation_gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul>`
+    : '';
+  const insufficient = data.insufficient_context
+    ? '<div class="note">⚠ Insufficient guideline context to fully define this code\'s requirements (Rule 6).</div>'
+    : '';
+  document.getElementById('analyzeResult').innerHTML = `<div class="card">
+    <div class="card-title">Verdict ${govPill(data.governing_guideline)}</div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Supports code</div><div class="kpi-value">${supports}</div></div>
+      <div class="kpi"><div class="kpi-label">Denial risk</div><div class="kpi-value">${riskPill(data.denial_risk)}</div></div>
+      <div class="kpi"><div class="kpi-label">Billed code</div><div class="kpi-value">${esc(document.getElementById('billed_code').value)}</div></div>
+    </div>
+    <div class="section-label">Rationale</div>
+    <div class="answer" style="font-size:14px">${esc(data.rationale)}</div>
+    ${gaps}
+    ${insufficient}
+    <div class="section-label">Citations</div>
+    ${renderCitations(data.citations)}
+  </div>`;
+}
+</script>
+</body>
+</html>

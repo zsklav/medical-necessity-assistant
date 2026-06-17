@@ -1,0 +1,11 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+
+# Source guideline documents are copyrighted (CMS / AMA / HAAD / JAWDA).
+# They are NOT committed. Place them in data/raw/ locally (see README).
+data/raw/*
+!data/raw/.gitkeep
